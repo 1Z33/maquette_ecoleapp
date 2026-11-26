@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoleApp — prototype de conception</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; --canvas:#f6f4ef; --surface:#fff; --raised:#f0eee8; --ink:#202521; --muted:#535b55; --quiet:#68716a; --line:#dfe1da; --accent:#36566a; --accent-ink:#fff; --positive:#28734c; --warning:#8a5a12; --danger:#a43d3d; --shadow:0 12px 28px #20252112; --brand:#36566a; --brand-ink:#fff; --sans:"IBM Plex Sans",Arial,sans-serif; --serif:"IBM Plex Serif",Georgia,serif; }
+    * { box-sizing:border-box }
+    body { margin:0; background:#e8e6df; color:#202521; font:14px/1.5 var(--sans) }
+    button,select { font:inherit }
+    button { cursor:pointer }
+    .toolbar { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 20px; background:#171918; color:#f2f1eb }
+    .toolbar strong { margin-right:8px; font-size:15px }
+    .toolbar label { display:flex; align-items:center; gap:6px; font-size:12px; color:#c4c7c2 }
+    .toolbar select,.toolbar button { min-height:34px; padding:6px 10px; border:1px solid #4b504b; border-radius:7px; background:#242824; color:#f2f1eb }
+    .toolbar button[aria-pressed="true"] { background:#f2f1eb; color:#202521 }
+    .notice { margin-left:auto; color:#b8bdb7; font-size:12px }
+    .stage { display:flex; justify-content:center; padding:24px; overflow:auto }
+    .mock { position:relative; width:min(1440px,100%); min-height:900px; overflow:hidden; border:1px solid #c9cbc4; border-radius:14px; background:var(--canvas); color:var(--ink); box-shadow:var(--shadow); transition:width 240ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,color 180ms ease; font-family:var(--sans) }
+    .mock[data-theme="dark"] { color-scheme:dark; --canvas:#171918; --surface:#202321; --raised:#292d2a; --ink:#f2f1eb; --muted:#b8bdb7; --quiet:#969e97; --line:#3a403b; --accent:#9cb9c8; --accent-ink:#17242b; --positive:#75c698; --warning:#e5b767; --danger:#f08c86; --shadow:0 12px 28px #0005 }
+    .mock[data-tenant="b"] { --brand:#e54877; --brand-ink:#202521 }
+    .mock[data-tenant="a"] { --brand:#9a4a3c; --brand-ink:#fff }
+    .mock[data-font="source"] { --sans:"Source Sans 3",Arial,sans-serif; --serif:"Source Serif 4",Georgia,serif }
+    .mock[data-font="ibm"] { --sans:"IBM Plex Sans",Arial,sans-serif; --serif:"IBM Plex Serif",Georgia,serif }
+    .mock.mobile { width:390px; min-width:390px; min-height:844px; border-radius:24px }
+    .shell { display:grid; grid-template-columns:256px minmax(0,1fr); min-height:900px }
+    .side { display:flex; flex-direction:column; gap:20px; padding:20px 12px; border-right:1px solid var(--line); background:var(--surface); transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1) }
+    .brand { display:flex; align-items:center; gap:10px; padding:4px 8px 18px; border-bottom:1px solid var(--line); font-weight:600 }
+    .mark { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--brand); color:var(--brand-ink); font-weight:600 }
+    .nav { display:grid; gap:4px }
+    .nav button,.exit { width:100%; min-height:36px; padding:8px 10px; border:0; border-radius:7px; background:transparent; color:var(--muted); text-align:left; transition:background-color 160ms,color 160ms }
+    .nav button:hover,.exit:hover { background:var(--raised); color:var(--ink) }
+    .nav button.active { border-left:3px solid var(--brand); background:var(--raised); color:var(--ink); font-weight:600 }
+    .exit { margin-top:auto; color:var(--danger) }
+    .content { min-width:0; padding:28px 32px 40px }
+    .top { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; margin-bottom:28px }
+    .top-left { display:flex; align-items:center; gap:12px }
+    .menu { display:none }
+    .icon-button,.secondary,.primary { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); transition:background-color 160ms,border-color 160ms,transform 160ms }
+    .icon-button:hover,.secondary:hover { background:var(--raised) }
+    .primary { border-color:var(--brand); background:var(--brand); color:var(--brand-ink); font-weight:600 }
+    .primary:hover { filter:brightness(.95) }
+    button:active { transform:scale(.98) }
+    button:focus-visible,select:focus-visible { outline:3px solid #1c6a91; outline-offset:2px }
+    h1,h2,h3,p { margin:0 }
+    h1 { font:500 30px/1.2 var(--serif); letter-spacing:-.015em }
+    h2 { font-size:17px; font-weight:600 }
+    .sub { margin-top:5px; color:var(--muted) }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:24px 0 }
+    .stat,.panel { border:1px solid var(--line); border-radius:12px; background:var(--surface) }
+    .stat { min-height:112px; padding:18px 20px }
+    .label { color:var(--muted); font-size:13px }
+    .number { margin-top:8px; font-size:27px; font-weight:600; font-variant-numeric:tabular-nums }
+    .panel { padding:20px; box-shadow:0 1px 2px #00000008 }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px }
+    .table-wrap { overflow:auto }
+    table { width:100%; border-collapse:collapse; text-align:left }
+    th,td { padding:12px 10px; border-bottom:1px solid var(--line); white-space:nowrap }
+    th { color:var(--muted); font-size:12px; font-weight:500 }
+    td:last-child,th:last-child { text-align:right }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:6px; background:var(--raised); color:var(--muted); font-size:12px }
+    .good { color:var(--positive) }
+    .loading { display:none; gap:10px; padding:8px 0 }
+    .mock.is-loading .data-view { display:none }
+    .mock.is-loading .loading { display:grid }
+    .skeleton { height:18px; border-radius:5px; background:linear-gradient(90deg,var(--raised),var(--surface),var(--raised)); background-size:200% 100%; animation:shimmer 1.4s ease-in-out infinite }
+    .skeleton.wide { width:72% }.skeleton.short { width:38% }
+    @keyframes shimmer { to { background-position:-200% 0 } }
+    .scrim { position:absolute; inset:0; z-index:4; background:#11182766; opacity:0; pointer-events:none; transition:opacity 180ms }
+    .drawer-open .scrim,.dialog-open .scrim { opacity:1; pointer-events:auto }
+    .dialog { position:absolute; z-index:5; top:50%; left:50%; width:min(440px,calc(100% - 32px)); padding:24px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 24px 60px #0003; opacity:0; pointer-events:none; transform:translate(-50%,-46%); transition:opacity 180ms,transform 220ms cubic-bezier(.22,1,.36,1) }
+    .dialog.open { opacity:1; pointer-events:auto; transform:translate(-50%,-50%) }
+    .dialog p { margin:10px 0 20px; color:var(--muted) }
+    .toast { position:absolute; z-index:7; right:18px; bottom:18px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); box-shadow:var(--shadow); opacity:0; transform:translateY(8px); transition:opacity 180ms,transform 220ms }
+    .toast.show { opacity:1; transform:translateY(0) }
+    .mobile .shell { display:block; min-height:844px }
+    .mobile .content { padding:18px 16px 28px }
+    .mobile .top { margin-bottom:20px }
+    .mobile .top { flex-direction:column; align-items:stretch; gap:12px }
+    .mobile .menu { display:inline-flex }
+    .mobile .top-left { align-items:flex-start }
+    .mobile .top > .row { justify-content:flex-start }
+    .mobile .content > .row { flex-direction:column; align-items:stretch; gap:10px }
+    .mobile .font-sample { display:none }
+    .mobile .side { position:absolute; inset:0 auto 0 0; z-index:6; width:280px; min-height:100%; transform:translateX(-102%); box-shadow:var(--shadow) }
+    .mobile.drawer-open .side { transform:translateX(0) }
+    .mobile .stats { grid-template-columns:1fr; gap:10px; margin:18px 0 }
+    .mobile .stat { min-height:86px; padding:14px 16px }
+    .mobile .number { margin-top:4px; font-size:24px }
+    .mobile h1 { font-size:25px }
+    .mobile .panel { padding:16px }
+    .mobile table { min-width:580px }
+    .mobile .primary,.mobile .secondary { min-height:44px }
+    .font-sample { display:flex; gap:8px; align-items:baseline; color:var(--muted); font-size:12px }
+    .mock[data-font="ibm"] .font-name { font-family:"IBM Plex Sans",Arial,sans-serif }
+    .mock[data-font="source"] .font-name { font-family:"Source Sans 3",Arial,sans-serif }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important } }
+  </style>
+</head>
+<body>
+  <header class="toolbar" aria-label="Commandes de la maquette">
+    <strong>EcoleApp · Maquette</strong>
+    <label>Rôle <select id="role"><option value="direction">Direction</option><option value="super">Super-admin</option><option value="teacher">Enseignant</option><option value="parent">Parent</option><option value="student">Élève</option></select></label>
+    <label>Thème <select id="theme"><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
+    <label>Typographie <select id="font"><option value="ibm">IBM Plex</option><option value="source">Source Sans 3 + Source Serif 4</option></select></label>
+    <label>Marque <select id="tenant"><option value="a">Établissement A</option><option value="b">Établissement B</option></select></label>
+    <button id="desktop" aria-pressed="true">Desktop</button><button id="mobile">Mobile</button>
+    <button id="loadingBtn">Chargement</button><button id="motionBtn">Transition</button><button id="modalBtn">Dialogue</button>
+    <span class="notice">Prototype local · données fictives · aucune API</span>
+  </header>
+  <main class="stage">
+    <section class="mock" id="mock" data-theme="light" data-font="ibm" data-tenant="a" aria-label="Aperçu de l’application">
+      <div class="scrim" id="scrim"></div>
+      <div class="shell" id="shell">
+        <aside class="side" id="side">
+          <div class="brand"><span class="mark">E</span><span id="schoolName">Établissement A</span></div>
+          <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
+          <button class="exit">Quitter l’espace</button>
+        </aside>
+        <section class="content">
+          <header class="top">
+            <div class="top-left"><button class="icon-button menu" id="menuBtn" aria-label="Ouvrir la navigation">Menu</button><div><h1 id="title"></h1><p class="sub" id="subtitle"></p></div></div>
+            <div class="row"><span class="badge">Année scolaire · 2026–2027</span><button class="icon-button" id="notifyBtn">Notifications</button></div>
+          </header>
+          <div class="row"><span class="font-sample"><span class="font-name" id="fontName">IBM Plex Sans + IBM Plex Serif</span> · titres, données et navigation</span><button class="primary" id="primaryBtn"></button></div>
+          <section class="stats" id="stats" aria-label="Indicateurs"></section>
+          <section class="panel">
+            <div class="panel-head"><div><h2 id="panelTitle"></h2><p class="sub" id="panelSub"></p></div><button class="secondary" id="secondaryBtn">Filtres</button></div>
+            <div class="loading" aria-label="Chargement des données"><div class="skeleton wide"></div><div class="skeleton short"></div><div class="skeleton wide"></div></div>
+            <div class="data-view table-wrap" id="table"></div>
+          </section>
+        </section>
+      </div>
+        <section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogText" tabindex="-1">
+        <h2 id="dialogTitle">Aperçu de dialogue</h2><p id="dialogText">Cette maquette montre le placement, le focus et la fermeture du dialogue. Aucune opération ne sera envoyée.</p>
+        <div class="row"><button class="secondary" id="cancelBtn">Fermer</button><button class="primary" id="confirmBtn">Action de démonstration</button></div>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite">Transition terminée</div>
+    </section>
+  </main>
+  <script>
+    const screens = {
+      direction: { title:"Tableau de direction", sub:"Effectifs, finances et inscriptions", nav:["Vue d’ensemble","Élèves","Parents","Enseignants","Classes","Finances","Communiqués"], action:"Ajouter un élève", panel:"Dernières inscriptions", detail:"Liste de démonstration", stats:[["Élèves inscrits","842"],["Enseignants","54"],["Recouvrement","78 %"]], columns:["Matricule","Nom","Classe","Statut"], rows:[["EL-0261","M. Nsimba","6e A","Actif"],["EL-0262","A. Ilunga","5e B","Actif"],["EL-0263","J. Kabeya","4e C","À vérifier"]] },
+      super: { title:"Vue plateforme", sub:"Établissements et activité globale", nav:["Vue d’ensemble","Écoles","Abonnements","Facturation","Maintenance","Sécurité"], action:"Créer un établissement", panel:"Établissements", detail:"État des tenants", stats:[["Établissements","28"],["Actifs","25"],["Comptes suivis","4 820"]], columns:["Établissement","Domaine","Offre","État"], rows:[["Institut des Rives","rives.ecoleapp.org","Premium","Actif"],["École du Parc","parc.ecoleapp.org","Standard","Actif"],["Les Tilleuls","tilleuls.ecoleapp.org","Standard","Suspendu"]] },
+      teacher: { title:"Espace enseignant", sub:"Présences, évaluations et travaux", nav:["Prise d’appel","Devoirs & rappels","Encodage des notes","Discipline","Communiqués"], action:"Enregistrer l’appel", panel:"Présence · 6e A", detail:"Exemple de classe", stats:[["Présents","27"],["Absents","2"],["Retards","1"]], columns:["Élève","Matricule","Présence","Action"], rows:[["M. Nsimba","EL-0261","Présent","Modifier"],["A. Ilunga","EL-0262","Absent","Justifier"],["J. Kabeya","EL-0263","En retard","Modifier"]] },
+      parent: { title:"Suivi familial", sub:"Vue des enfants et informations récentes", nav:["Mes enfants","Présences","Résultats","Finances","Communiqués"], action:"Voir les communiqués", panel:"Résumé de l’élève", detail:"Aperçu de démonstration", stats:[["Présence","96 %"],["Moyenne","72 %"],["Frais réglés","En cours"]], columns:["Date","Matière","Information","État"], rows:[["24 nov.","Mathématiques","Évaluation","Publié"],["25 nov.","Français","Devoir à rendre","À faire"],["26 nov.","Présence","Arrivée à 08:10","Présent"]] },
+      student: { title:"Mon espace", sub:"Cours, résultats et échéances", nav:["Mon espace","Mes cours","Mes notes","Devoirs","Finances"], action:"Consulter mes notes", panel:"Travaux à venir", detail:"Aperçu de démonstration", stats:[["Moyenne","72 %"],["Cours suivis","8"],["Devoirs en attente","3"]], columns:["Matière","Travail","Échéance","État"], rows:[["Mathématiques","Exercices 4–6","27 nov.","À rendre"],["Français","Lecture guidée","29 nov.","À rendre"],["Sciences","Compte rendu","02 déc.","À rendre"]] }
+    };
+    const mock=document.getElementById("mock");
+    const $=id=>document.getElementById(id);
+    function render(role){
+      const s=screens[role]; $("title").textContent=s.title; $("subtitle").textContent=s.sub; $("panelTitle").textContent=s.panel; $("panelSub").textContent=s.detail; $("primaryBtn").textContent=s.action;
+      $("nav").innerHTML=s.nav.map((item,index)=>"<button "+(index===0?'class=\"active\" aria-current=\"page\"':'')+">"+item+"</button>").join("");
+      $("stats").innerHTML=s.stats.map(stat=>"<article class=\"stat\"><p class=\"label\">"+stat[0]+"</p><p class=\"number\">"+stat[1]+"</p></article>").join("");
+      $("table").innerHTML="<table><thead><tr>"+s.columns.map(col=>"<th scope=\"col\">"+col+"</th>").join("")+"</tr></thead><tbody>"+s.rows.map(row=>"<tr>"+row.map((cell,index)=>"<td>"+(index===row.length-1?'<span class=\"badge\">'+cell+"</span>":cell)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+      $("schoolName").textContent=$("tenant").value==="a"?"Établissement A":"Établissement B";
+    }
+    $("role").addEventListener("change",event=>render(event.target.value));
+    $("theme").addEventListener("change",event=>mock.dataset.theme=event.target.value);
+    $("font").addEventListener("change",event=>{mock.dataset.font=event.target.value;$("fontName").textContent=event.target.value==="ibm"?"IBM Plex Sans + IBM Plex Serif":"Source Sans 3 + Source Serif 4"});
+    $("tenant").addEventListener("change",event=>{mock.dataset.tenant=event.target.value;render($("role").value)});
+    $("desktop").addEventListener("click",()=>{mock.classList.remove("mobile","drawer-open");$("desktop").setAttribute("aria-pressed","true");$("mobile").setAttribute("aria-pressed","false")});
+    $("mobile").addEventListener("click",()=>{mock.classList.add("mobile");mock.classList.remove("drawer-open");$("desktop").setAttribute("aria-pressed","false");$("mobile").setAttribute("aria-pressed","true")});
+    $("loadingBtn").addEventListener("click",()=>mock.classList.toggle("is-loading"));
+    $("menuBtn").addEventListener("click",()=>{mock.classList.add("drawer-open");$("nav").querySelector("button").focus()});
+    $("scrim").addEventListener("click",()=>{if(mock.classList.contains("dialog-open")){closeDialog()}else{mock.classList.remove("drawer-open");$("menuBtn").focus()}});
+    function openDialog(){mock.classList.add("dialog-open");$("shell").inert=true;$("dialog").classList.add("open");$("cancelBtn").focus()}
+    $("modalBtn").addEventListener("click",openDialog);
+    function closeDialog(){if(!mock.classList.contains("dialog-open"))return;$("dialog").classList.remove("open");mock.classList.remove("dialog-open");$("shell").inert=false;$("modalBtn").focus()}
+    $("cancelBtn").addEventListener("click",closeDialog);$("confirmBtn").addEventListener("click",closeDialog);
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeDialog();if(mock.classList.contains("drawer-open")){mock.classList.remove("drawer-open");$("menuBtn").focus()}}if(event.key==="Tab"&&mock.classList.contains("dialog-open")){const nodes=Array.from($("dialog").querySelectorAll("button:not([disabled]),[href],input,select,textarea,[tabindex]:not([tabindex='-1'])"));const first=nodes[0],last=nodes[nodes.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}});
+    $("motionBtn").addEventListener("click",()=>{$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1800)});
+    $("notifyBtn").addEventListener("click",()=>{$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1800)});
+    render("direction");
+  </script>
+</body>
+</html>
